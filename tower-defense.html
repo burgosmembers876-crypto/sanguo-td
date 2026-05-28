@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>三国塔防</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#1a0e0a;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;font-family:'Ma Shan Zheng','SimSun',serif;user-select:none;padding:8px;}
+#game-wrapper{background:linear-gradient(180deg,#2c1810,#1a0e0a);border:2px solid #8b6914;border-radius:8px;padding:8px;box-shadow:0 0 20px rgba(139,105,20,0.3);max-width:680px;width:100%;}
+#header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:4px 10px;margin-bottom:6px;gap:4px;background:linear-gradient(180deg,#3e2723,#2c1810);border:2px solid #8b6914;border-radius:6px;color:#d4c5a0;font-size:14px;}
+#header .stat{display:flex;align-items:center;gap:2px;}
+#header .stat .icon{font-size:16px;}
+#header .stat .val{font-weight:bold;font-size:17px;color:#ffd700;min-width:22px;text-align:center;}
+#header .stat .lbl{color:#a09070;font-size:12px;}
+#header button{background:linear-gradient(180deg,#8b0000,#5c0000);color:#ffd700;border:1px solid #8b6914;padding:6px 14px;border-radius:4px;cursor:pointer;font-size:14px;font-family:inherit;letter-spacing:2px;}
+#header button:hover{background:linear-gradient(180deg,#a00000,#700000);}
+#header button:disabled{background:#3e2723;color:#666;cursor:not-allowed;border-color:#5c3a1e;}
+#canvas-container{position:relative;border-radius:4px;overflow:hidden;border:2px solid #5c3a1e;}
+canvas{display:block;cursor:crosshair;image-rendering:pixelated;width:100%;height:auto;}
+#tower-popup{position:absolute;display:none;background:rgba(20,10,5,0.95);color:#d4c5a0;border:1px solid #8b6914;border-radius:6px;padding:8px 10px;font-size:13px;pointer-events:auto;min-width:150px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,0.6);}
+#tower-popup .popup-title{font-size:16px;font-weight:bold;color:#ffd700;margin-bottom:3px;letter-spacing:2px;}
+#tower-popup .popup-stat{margin:1px 0;color:#a09070;}
+#tower-popup .popup-btn{display:block;width:100%;margin-top:4px;padding:5px;border:1px solid #5c3a1e;border-radius:4px;cursor:pointer;font-size:13px;font-weight:bold;color:#ffd700;font-family:inherit;}
+#tower-popup .upgrade-btn{background:linear-gradient(180deg,#2d5a1e,#1a3a10);}
+#tower-popup .upgrade-btn:hover{background:linear-gradient(180deg,#3a7028,#2d5a1e);}
+#tower-popup .upgrade-btn:disabled{background:#333;color:#666;cursor:not-allowed;}
+#tower-popup .sell-btn{background:linear-gradient(180deg,#8b4513,#5c2d0a);}
+#tower-popup .sell-btn:hover{background:linear-gradient(180deg,#a0522d,#8b4513);}
+#game-overlay{position:absolute;top:0;left:0;width:100%;height:100%;display:none;justify-content:center;align-items:center;background:rgba(0,0,0,0.75);z-index:20;}
+#game-overlay .overlay-content{text-align:center;color:#d4c5a0;}
+#game-overlay .overlay-title{font-size:36px;font-weight:bold;color:#ffd700;margin-bottom:6px;letter-spacing:3px;}
+#game-overlay .overlay-sub{font-size:18px;margin-bottom:14px;color:#a09070;}
+#game-overlay button{background:linear-gradient(180deg,#8b0000,#5c0000);color:#ffd700;border:2px solid #8b6914;padding:8px 24px;border-radius:6px;cursor:pointer;font-size:18px;font-family:inherit;letter-spacing:3px;}
+#game-overlay button:hover{background:linear-gradient(180deg,#a00000,#700000);}
+#bottom-panel{display:flex;gap:8px;margin-top:6px;align-items:flex-start;}
+#tower-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;flex:1;}
+.tower-btn{background:linear-gradient(180deg,#3e2723,#2c1810);color:#d4c5a0;border:1px solid #5c3a1e;border-radius:6px;padding:7px 6px;cursor:pointer;text-align:center;transition:all 0.15s;font-size:12px;font-family:inherit;position:relative;}
+.tower-btn:hover{border-color:#8b6914;background:linear-gradient(180deg,#4e3025,#3e2723);}
+.tower-btn.selected{border-color:#ffd700;background:linear-gradient(180deg,#5c3a1e,#3e2723);box-shadow:0 0 6px rgba(255,215,0,0.3);}
+.tower-btn:disabled{opacity:0.35;cursor:not-allowed;border-color:#3e2723;}
+.tower-btn.locked{opacity:0.5;cursor:not-allowed;filter:grayscale(0.6);}
+.tower-btn.locked::after{content:'🔒';position:absolute;top:2px;right:4px;font-size:10px;}
+.tower-btn .tname{font-weight:bold;display:block;letter-spacing:1px;}
+.tower-btn .tcost{color:#ffd700;font-size:11px;}
+.tower-btn .thotkey{color:#6a5040;font-size:10px;}
+.tower-btn .tunlock{color:#ff9800;font-size:10px;}
+#info-box{background:#2c1810;color:#d4c5a0;border:1px solid #5c3a1e;border-radius:6px;padding:6px 10px;font-size:12px;min-width:120px;display:none;}
+#info-box .key{color:#6a5040;}#info-box b{color:#ffd700;letter-spacing:1px;}
+.unlock-new{color:#ff9800;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+  <div id="header">
+    <div class="stat"><span class="icon">❤️</span><span class="val" id="lives-display">20</span><span class="lbl">兵</span></div>
+    <div class="stat"><span class="icon">💰</span><span class="val" id="gold-display">250</span><span class="lbl">粮</span></div>
+    <div class="stat"><span class="icon">⚔️</span><span class="lbl">第</span><span class="val" id="wave-display">1</span><span class="lbl">关</span></div>
+    <div class="stat"><span class="icon">💀</span><span class="val" id="kills-display">0</span><span class="lbl">斩</span></div>
+    <button id="start-wave-btn" onclick="startWave()">出 阵</button>
+  </div>
+  <div id="canvas-container">
+    <canvas id="gameCanvas"></canvas>
+    <div id="tower-popup"></div>
+    <div id="game-overlay">
+      <div class="overlay-content">
+        <div class="overlay-title" id="overlay-title"></div>
+        <div class="overlay-sub" id="overlay-sub"></div>
+        <button onclick="restartGame()">再战一回</button>
+      </div>
+    </div>
+  </div>
+  <div id="bottom-panel">
+    <div id="tower-buttons">
+      <button class="tower-btn locked" data-type="archer" onclick="selectTower('archer')"><span class="tname">🏹弓箭手</span><span class="tcost">50粮</span><span class="thotkey">[1]</span><span class="tunlock">初始</span></button>
+      <button class="tower-btn locked" data-type="xbow" onclick="selectTower('xbow')"><span class="tname">🔫连弩手</span><span class="tcost">70粮</span><span class="thotkey">[2]</span><span class="tunlock">第2关</span></button>
+      <button class="tower-btn locked" data-type="catapult" onclick="selectTower('catapult')"><span class="tname">🪨投石车</span><span class="tcost">80粮</span><span class="thotkey">[3]</span><span class="tunlock">第3关</span></button>
+      <button class="tower-btn locked" data-type="strategist" onclick="selectTower('strategist')"><span class="tname">📜军师</span><span class="tcost">60粮</span><span class="thotkey">[4]</span><span class="tunlock">初始</span></button>
+      <button class="tower-btn locked" data-type="firebow" onclick="selectTower('firebow')"><span class="tname">🔥火弓手</span><span class="tcost">100粮</span><span class="thotkey">[5]</span><span class="tunlock">第4关</span></button>
+      <button class="tower-btn locked" data-type="thunder" onclick="selectTower('thunder')"><span class="tname">⚡雷公</span><span class="tcost">150粮</span><span class="thotkey">[6]</span><span class="tunlock">第6关</span></button>
+    </div>
+    <div id="info-box"></div>
+  </div>
+</div>
+<script>
+// ==================== CONSTANTS ====================
+const COLS=16,ROWS=24,CELL=40,MAX_LEVEL=3;
+const CW=COLS*CELL,CH=ROWS*CELL;
+
+// ==================== 10张不同地图 ====================
+const MAPS=[
+  // 第1关 — 直道（入门）
+  [{x:7,y:-1},{x:7,y:6},{x:7,y:24}],
+  // 第2关 — 单弯
+  [{x:7,y:-1},{x:7,y:3},{x:12,y:3},{x:12,y:12},{x:7,y:12},{x:7,y:24}],
+  // 第3关 — S弯
+  [{x:3,y:-1},{x:3,y:3},{x:13,y:3},{x:13,y:8},{x:3,y:8},{x:3,y:13},{x:12,y:13},{x:12,y:18},{x:7,y:18},{x:7,y:24}],
+  // 第4关 — 回廊
+  [{x:11,y:-1},{x:11,y:3},{x:4,y:3},{x:4,y:7},{x:13,y:7},{x:13,y:11},{x:5,y:11},{x:5,y:15},{x:11,y:15},{x:11,y:19},{x:7,y:19},{x:7,y:24}],
+  // 第5关 — 九曲
+  [{x:1,y:-1},{x:1,y:2},{x:8,y:2},{x:8,y:5},{x:14,y:5},{x:14,y:8},{x:6,y:8},{x:6,y:11},{x:12,y:11},{x:12,y:14},{x:3,y:14},{x:3,y:17},{x:10,y:17},{x:10,y:20},{x:7,y:20},{x:7,y:24}],
+  // 第6关 — 盘蛇
+  [{x:14,y:-1},{x:14,y:2},{x:7,y:2},{x:7,y:5},{x:2,y:5},{x:2,y:8},{x:9,y:8},{x:9,y:11},{x:14,y:11},{x:14,y:14},{x:5,y:14},{x:5,y:17},{x:11,y:17},{x:11,y:20},{x:7,y:23},{x:7,y:24}],
+  // 第7关 — 迷阵
+  [{x:4,y:-1},{x:4,y:2},{x:12,y:2},{x:12,y:5},{x:2,y:5},{x:2,y:8},{x:10,y:8},{x:10,y:11},{x:5,y:11},{x:5,y:14},{x:14,y:14},{x:14,y:17},{x:3,y:17},{x:3,y:20},{x:8,y:20},{x:8,y:24}],
+  // 第8关 — 八卦
+  [{x:7,y:-1},{x:7,y:2},{x:13,y:2},{x:13,y:5},{x:2,y:5},{x:2,y:8},{x:10,y:8},{x:10,y:10},{x:14,y:10},{x:14,y:13},{x:4,y:13},{x:4,y:16},{x:11,y:16},{x:11,y:19},{x:1,y:19},{x:1,y:22},{x:7,y:22},{x:7,y:24}],
+  // 第9关 — 虎牢
+  [{x:1,y:-1},{x:1,y:2},{x:8,y:2},{x:8,y:4},{x:14,y:4},{x:14,y:7},{x:4,y:7},{x:4,y:10},{x:11,y:10},{x:11,y:13},{x:2,y:13},{x:2,y:16},{x:9,y:16},{x:9,y:19},{x:14,y:19},{x:14,y:22},{x:7,y:22},{x:7,y:24}],
+  // 第10关 — 赤壁
+  [{x:7,y:-1},{x:7,y:1},{x:14,y:1},{x:14,y:4},{x:1,y:4},{x:1,y:7},{x:8,y:7},{x:8,y:10},{x:14,y:10},{x:14,y:13},{x:3,y:13},{x:3,y:16},{x:10,y:16},{x:10,y:19},{x:1,y:19},{x:1,y:22},{x:7,y:22},{x:7,y:24}],
+];
+
+// 塔解锁关卡 (0=初始可用)
+const TOWER_UNLOCK={archer:0,strategist:0,xbow:2,catapult:3,firebow:4,thunder:6};
+// 怪物解锁关卡
+const ENEMY_UNLOCK={infantry:0,cavalry:2,shield:4,lieutenant:6,general:8};
+// 关卡名称
+const MAP_NAMES=['初阵','单骑','蛇行','回廊','九曲','盘蛇','迷阵','八卦','虎牢','赤壁'];
+
+// 像素调色板
+const P={0:null,1:'#4a3728',2:'#8b6914',3:'#c43030',4:'#d4c5a0',5:'#2d5a1e',6:'#1a1a2e',7:'#616161',8:'#e65100',9:'#1565c0',10:'#ffd700',11:'#7b1fa2',12:'#b71c1c',13:'#ff8f00'};
+function drawSprite(ctx,rows,x,y,scale,pal){for(let r=0;r<rows.length;r++){let row=rows[r];for(let c=0;c<row.length;c++){let ci=row[c];if(ci===0||!pal[ci])continue;ctx.fillStyle=pal[ci];ctx.fillRect(Math.floor(x+c*scale),Math.floor(y+r*scale),Math.ceil(scale),Math.ceil(scale));}}}
+
+const TOWER_SPRITES={archer:[[0,0,0,5,5,5,0,0],[0,0,5,5,5,5,5,0],[0,3,3,0,5,5,0,0],[3,3,0,5,5,5,0,0],[0,0,5,5,5,5,5,0],[0,0,0,5,5,5,0,0],[0,0,0,4,4,4,0,0],[0,0,5,4,4,5,0,0],[0,0,5,0,0,5,0,0],[0,0,1,0,0,1,0,0]],xbow:[[0,0,7,7,7,0,0,0],[0,7,7,0,7,7,0,0],[7,7,0,3,3,3,3,0],[0,0,0,3,3,3,0,0],[0,8,8,3,3,3,0,0],[0,0,0,3,3,3,3,0],[0,0,0,4,4,4,0,0],[0,0,3,4,4,3,0,0],[0,0,3,0,0,3,0,0],[0,0,1,0,0,1,0,0]],catapult:[[0,1,1,1,1,1,1,0],[1,1,1,1,1,1,1,1],[0,0,1,1,1,1,0,0],[0,0,1,7,7,1,0,0],[0,0,1,7,7,1,0,0],[0,0,1,7,7,1,0,0],[1,1,1,1,1,1,1,1],[0,1,1,1,1,1,1,0],[0,0,1,1,1,1,0,0],[0,0,1,1,1,1,0,0]],strategist:[[0,0,0,9,9,0,0,0],[0,0,9,9,9,9,0,0],[0,0,0,9,9,0,0,0],[0,9,9,4,4,0,0,0],[9,9,9,9,9,9,0,0],[0,0,0,9,9,9,0,0],[0,0,0,4,4,4,0,0],[0,0,9,4,4,9,0,0],[0,0,9,0,0,9,0,0],[0,0,1,0,0,1,0,0]],firebow:[[0,0,0,12,12,12,0,0],[0,0,12,12,12,12,12,0],[0,3,8,0,4,4,0,0],[3,8,8,12,12,12,0,0],[0,0,12,12,12,12,12,0],[0,0,0,12,12,12,0,0],[0,0,0,4,4,4,0,0],[0,0,12,4,4,12,0,0],[0,0,12,0,0,12,0,0],[0,0,1,0,0,1,0,0]],thunder:[[0,0,0,10,10,10,0,0],[0,0,10,11,10,11,10,0],[0,0,0,10,10,10,0,0],[10,10,0,11,11,0,0,0],[0,0,11,11,11,11,0,0],[0,0,10,11,11,10,0,0],[0,0,0,4,4,4,0,0],[0,0,11,4,4,11,0,0],[0,0,11,0,0,11,0,0],[0,0,1,0,0,1,0,0]]};
+const ENEMY_SPRITES={infantry:[[0,1,1,1,1,0],[0,1,4,4,1,0],[1,3,4,4,3,1],[1,1,4,4,1,1],[0,1,3,3,1,0],[0,1,1,1,1,0]],cavalry:[[8,0,6,0,0,8],[0,8,6,6,8,0],[0,3,3,3,3,0],[3,3,4,4,3,3],[8,3,3,3,3,8],[8,0,3,3,0,8],[0,6,0,0,6,0],[6,6,6,6,6,6]],shield:[[7,7,7,7,7,7],[7,2,2,2,2,7],[7,7,7,4,7,7],[7,7,4,4,7,7],[7,7,7,4,7,7],[7,7,7,7,7,7]],lieutenant:[[7,0,10,10,0,7],[7,7,4,4,7,7],[7,1,4,4,1,7],[1,7,3,3,7,1],[1,1,4,4,1,1],[7,7,1,1,7,7],[1,1,7,7,1,1],[7,7,1,1,7,7]],general:[[0,12,10,10,10,12,0],[12,10,4,4,10,12],[12,1,10,10,1,12],[1,1,3,3,1,1],[0,3,10,10,3,0],[0,1,3,3,1,0],[1,1,1,1,1,1],[1,3,0,0,3,1]]};
+
+const TOWER_DEFS={archer:{name:'弓箭手',cost:50,range:120,damage:15,fireRate:1.0,color:'#2d5a1e',pSpeed:320,splash:0,slow:0,dot:0,dotDps:0,chain:0,desc:'远程射击'},xbow:{name:'连弩手',cost:70,range:100,damage:8,fireRate:2.5,color:'#c43030',pSpeed:400,splash:0,slow:0,dot:0,dotDps:0,chain:0,desc:'极速连射'},catapult:{name:'投石车',cost:80,range:100,damage:40,fireRate:0.55,color:'#616161',pSpeed:180,splash:60,slow:0,dot:0,dotDps:0,chain:0,desc:'范围溅射'},strategist:{name:'军师',cost:60,range:110,damage:8,fireRate:0.75,color:'#1565c0',pSpeed:260,splash:0,slow:0.5,dot:0,dotDps:0,chain:0,desc:'减缓敌速'},firebow:{name:'火弓手',cost:100,range:110,damage:12,fireRate:0.7,color:'#e65100',pSpeed:280,splash:0,slow:0,dot:3.0,dotDps:6,chain:0,desc:'灼烧持续'},thunder:{name:'雷公',cost:150,range:150,damage:80,fireRate:0.35,color:'#ffd700',pSpeed:600,splash:0,slow:0,dot:0,dotDps:0,chain:3,desc:'天雷连锁'}};
+const ENEMY_DEFS={infantry:{name:'步兵',hp:50,speed:80,reward:10,color:'#3e2723',radius:11,sprite:'infantry'},cavalry:{name:'骑兵',hp:30,speed:160,reward:8,color:'#c43030',radius:12,sprite:'cavalry'},shield:{name:'盾兵',hp:200,speed:35,reward:28,color:'#616161',radius:14,sprite:'shield'},lieutenant:{name:'偏将',hp:400,speed:45,reward:60,color:'#1565c0',radius:15,sprite:'lieutenant'},general:{name:'大将',hp:800,speed:28,reward:150,color:'#b71c1c',radius:20,sprite:'general'}};
+
+const WAVES=[
+  [{type:'infantry',count:6,interval:1.0}],
+  [{type:'infantry',count:8,interval:0.9},{type:'cavalry',count:2,interval:0.7}],
+  [{type:'infantry',count:8,interval:0.85},{type:'cavalry',count:4,interval:0.6}],
+  [{type:'infantry',count:10,interval:0.8},{type:'cavalry',count:5,interval:0.55},{type:'shield',count:1,interval:1.5}],
+  [{type:'infantry',count:10,interval:0.75},{type:'cavalry',count:6,interval:0.5},{type:'shield',count:2,interval:1.3}],
+  [{type:'cavalry',count:8,interval:0.5},{type:'shield',count:3,interval:1.2},{type:'lieutenant',count:1,interval:2.5}],
+  [{type:'infantry',count:12,interval:0.5},{type:'cavalry',count:8,interval:0.45},{type:'shield',count:4,interval:1.0},{type:'lieutenant',count:1,interval:2.2}],
+  [{type:'cavalry',count:10,interval:0.4},{type:'shield',count:5,interval:0.95},{type:'lieutenant',count:2,interval:2.0},{type:'general',count:1,interval:3.5}],
+  [{type:'infantry',count:14,interval:0.4},{type:'cavalry',count:10,interval:0.35},{type:'shield',count:6,interval:0.85},{type:'lieutenant',count:2,interval:1.8},{type:'general',count:1,interval:3.2}],
+  [{type:'cavalry',count:16,interval:0.3},{type:'shield',count:8,interval:0.7},{type:'lieutenant',count:3,interval:1.6},{type:'general',count:2,interval:2.8}],
+];
+
+// ==================== PATH ====================
+let pixelPath=[],pathGrid=[];
+function buildPath(waypoints){
+  pixelPath=waypoints.map(wp=>({x:wp.x*CELL+CELL/2,y:wp.y*CELL+CELL/2}));
+  pathGrid=Array.from({length:ROWS},()=>new Array(COLS).fill(0));
+  for(let i=0;i<waypoints.length-1;i++){let a=waypoints[i],b=waypoints[i+1];if(a.y===b.y){for(let x=Math.min(a.x,b.x);x<=Math.max(a.x,b.x);x++)if(x>=0&&x<COLS&&a.y>=0&&a.y<ROWS)pathGrid[a.y][x]=1;}else{for(let y=Math.min(a.y,b.y);y<=Math.max(a.y,b.y);y++)if(a.x>=0&&a.x<COLS&&y>=0&&y<ROWS)pathGrid[y][a.x]=1;}}
+}
+
+// ==================== UNLOCK SYSTEM ====================
+function getUnlockedTowers(wave){let r=[];for(let t in TOWER_UNLOCK)if(TOWER_UNLOCK[t]<=wave)r.push(t);return r;}
+function getUnlockedEnemies(wave){let r=[];for(let e in ENEMY_UNLOCK)if(ENEMY_UNLOCK[e]<=wave)r.push(e);return r;}
+function getNewUnlocks(prevWave,newWave){let towers=[],enemies=[];for(let t in TOWER_UNLOCK)if(TOWER_UNLOCK[t]>prevWave&&TOWER_UNLOCK[t]<=newWave)towers.push(t);for(let e in ENEMY_UNLOCK)if(ENEMY_UNLOCK[e]>prevWave&&ENEMY_UNLOCK[e]<=newWave)enemies.push(e);return{towers,enemies};}
+
+// ==================== STATE ====================
+let state={gold:250,lives:20,wave:0,kills:0,phase:'prep',selectedTower:null,selectedPlaced:null,towers:[],enemies:[],projectiles:[],particles:[],effects:[],spawnQueue:[],spawnTimer:0,mouseX:-100,mouseY:-100,hoverCell:null,announcement:null,mapIndex:0};
+
+// ==================== ENTITIES ====================
+let tidCounter=0;
+function createEnemy(type){let d=ENEMY_DEFS[type],s=pixelPath[0];return{type,hp:d.hp,maxHp:d.hp,baseSpeed:d.speed,speed:d.speed,reward:d.reward,color:d.color,radius:d.radius,sprite:d.sprite,x:s.x,y:s.y,wpIndex:1,distance:0,slowFactor:1,slowTimer:0,dots:[],alive:true};}
+function createTower(type,gx,gy){let d=TOWER_DEFS[type];return{id:++tidCounter,type,gridX:gx,gridY:gy,level:1,totalInvested:d.cost,cooldown:0,target:null,x:gx*CELL+CELL/2,y:gy*CELL+CELL/2};}
+function createProjectile(x,y,target,tower){let d=TOWER_DEFS[tower.type],dmg=d.damage*(1+(tower.level-1)*0.3);return{x,y,target,tower,damage:dmg,speed:d.pSpeed,splash:d.splash,slow:d.slow,dot:d.dot,dotDps:d.dotDps,chain:d.chain,color:d.color,alive:true,trail:[]};}
+function createParticle(x,y,color){let a=Math.random()*Math.PI*2,s=40+Math.random()*120;return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,color,life:0.4+Math.random()*0.5,maxLife:0.4+Math.random()*0.5,size:2+Math.random()*3,alive:true};}
+function createEffect(x,y,radius,color,life){return{x,y,radius,color,life,maxLife:life,alive:true};}
+
+function generateWave(num){let d=num-10;return[{type:'infantry',count:8+d*5,interval:Math.max(0.2,0.7-d*0.05)},{type:'cavalry',count:5+d*4,interval:Math.max(0.15,0.5-d*0.04)},{type:'shield',count:2+d*2,interval:Math.max(0.5,0.9-d*0.04)},{type:'lieutenant',count:Math.ceil(d/2),interval:2.0},{type:'general',count:Math.floor(d/3),interval:3.5}].filter(g=>g.count>0);}
+
+function startWave(){
+  if(state.phase==='active')return;
+  let prevWave=state.wave;
+  state.wave++;state.phase='active';state.selectedPlaced=null;hidePopup();
+  // 切换地图
+  let mi=Math.min(state.wave-1,MAPS.length-1);
+  if(mi>=MAPS.length){mi=Math.floor(Math.random()*MAPS.length);}
+  state.mapIndex=mi;
+  buildPath(MAPS[mi]);
+  // 检查解锁
+  let unlocks=getNewUnlocks(prevWave,state.wave);
+  let unText='';
+  if(unlocks.towers.length>0)unText+='新武将:'+unlocks.towers.map(t=>TOWER_DEFS[t].name).join('、')+' ';
+  if(unlocks.enemies.length>0)unText+='新敌军:'+unlocks.enemies.map(e=>ENEMY_DEFS[e].name).join('、');
+  // 兵种退钱（地图变了重新布阵）
+  if(state.towers.length>0){let refund=state.towers.reduce((s,t)=>s+Math.floor(t.totalInvested*0.8),0);state.gold+=refund;unText+=(unText?' ':'')+'| 回收'+refund+'粮';}
+  state.towers=[];state.enemies=[];state.projectiles=[];state.particles=[];state.effects=[];
+  // 显示公告
+  let mapName=mi<MAP_NAMES.length?MAP_NAMES[mi]:'无尽';
+  state.announcement={text:`第${state.wave}关 · ${mapName}`,sub:unText,timer:3.5};
+  // 生成敌军
+  let wd=state.wave<=WAVES.length?WAVES[state.wave-1]:generateWave(state.wave);
+  // 过滤未解锁兵种
+  let unlocked=getUnlockedEnemies(state.wave);
+  wd=wd.filter(g=>unlocked.includes(g.type));
+  state.spawnQueue=[];
+  for(let g of wd)for(let i=0;i<g.count;i++)state.spawnQueue.push({type:g.type,interval:g.interval});
+  state.spawnTimer=0.5;
+  updateUI();
+}
+function endWave(){
+  state.phase='prep';let bonus=50+state.wave*12;state.gold+=bonus;
+  let mapName=state.mapIndex<MAP_NAMES.length?MAP_NAMES[state.mapIndex]:'';
+  state.announcement={text:`第${state.wave}关·大捷！+${bonus}粮`,sub:mapName?`地图: ${mapName}`:'',timer:2.5};
+  updateUI();
+}
+
+// ==================== UPDATE ====================
+function update(dt){
+  if(state.phase==='over'||state.phase==='victory')return;
+  if(state.announcement){state.announcement.timer-=dt;if(state.announcement.timer<=0)state.announcement=null;}
+  if(state.phase!=='active')return;
+  if(state.spawnQueue.length>0){state.spawnTimer-=dt;while(state.spawnTimer<=0&&state.spawnQueue.length>0){let e=state.spawnQueue.shift();state.enemies.push(createEnemy(e.type));state.spawnTimer+=e.interval;}}
+  for(let e of state.enemies)updateEnemy(e,dt);
+  for(let t of state.towers)updateTower(t,dt);
+  for(let p of state.projectiles)updateProjectile(p,dt);
+  for(let p of state.particles){p.life-=dt;if(p.life<=0)p.alive=false;p.x+=p.vx*dt;p.y+=p.vy*dt;}
+  for(let ef of state.effects){ef.life-=dt;if(ef.life<=0)ef.alive=false;}
+  state.enemies=state.enemies.filter(e=>e.alive);state.projectiles=state.projectiles.filter(p=>p.alive);state.particles=state.particles.filter(p=>p.alive);state.effects=state.effects.filter(e=>e.alive);
+  if(state.spawnQueue.length===0&&state.enemies.length===0&&state.phase==='active')endWave();
+  if(state.lives<=0){state.lives=0;state.phase='over';showOverlay('兵败如山倒','粮草耗尽，全军覆没...');}
+}
+function updateEnemy(e,dt){if(e.slowTimer>0){e.slowTimer-=dt;if(e.slowTimer<=0){e.slowFactor=1;e.speed=e.baseSpeed;}}for(let dot of e.dots){e.hp-=dot.dps*dt;dot.timer-=dt;}e.dots=e.dots.filter(d=>d.timer>0);if(e.hp<=0){killEnemy(e);return;}let target=pixelPath[e.wpIndex];if(!target){e.alive=false;state.lives--;updateUI();return;}let dx=target.x-e.x,dy=target.y-e.y,dist=Math.sqrt(dx*dx+dy*dy),mv=e.speed*e.slowFactor*dt;if(dist<=mv+1){e.x=target.x;e.y=target.y;e.distance+=dist;e.wpIndex++;}else{let r=mv/dist;e.x+=dx*r;e.y+=dy*r;e.distance+=mv;}}
+function updateTower(t,dt){if(t.cooldown>0){t.cooldown-=dt;return;}let def=TOWER_DEFS[t.type],best=null,bestDist=-1;for(let e of state.enemies){if(!e.alive)continue;let dx=e.x-t.x,dy=e.y-t.y;let d=Math.sqrt(dx*dx+dy*dy);if(d<=def.range&&e.distance>bestDist){bestDist=e.distance;best=e;}}if(best){state.projectiles.push(createProjectile(t.x,t.y,best,t));t.cooldown=1.0/def.fireRate;t.target=best;}}
+function updateProjectile(p,dt){if(!p.target||!p.target.alive){if(p.target&&!p.target.alive&&p.splash>0){applySplash(p.target.x,p.target.y,p.splash,p.damage,p.slow,p.dot,p.dotDps);state.effects.push(createEffect(p.target.x,p.target.y,p.splash,p.color,0.3));}p.alive=false;return;}let dx=p.target.x-p.x,dy=p.target.y-p.y,dist=Math.sqrt(dx*dx+dy*dy),mv=p.speed*dt;if(dist<=mv+4){p.x=p.target.x;p.y=p.target.y;hitEnemy(p.target,p);p.alive=false;}else{let r=mv/dist;p.x+=dx*r;p.y+=dy*r;p.trail.push({x:p.x,y:p.y,life:0.12});}for(let t of p.trail)t.life-=dt;p.trail=p.trail.filter(t=>t.life>0);}
+function hitEnemy(e,proj){if(proj.splash>0){applySplash(e.x,e.y,proj.splash,proj.damage,proj.slow,proj.dot,proj.dotDps);state.effects.push(createEffect(e.x,e.y,proj.splash,proj.color,0.3));return;}e.hp-=proj.damage;if(proj.slow>0){e.slowFactor=1-proj.slow;e.slowTimer=2.0;e.speed=e.baseSpeed*e.slowFactor;}if(proj.dot>0){let ex=e.dots.find(d=>d.type==='fire');if(ex){ex.timer=proj.dot;ex.dps=proj.dotDps;}else e.dots.push({type:'fire',dps:proj.dotDps,timer:proj.dot});}if(proj.chain>0){let hits=0;for(let oe of state.enemies){if(!oe.alive||oe===e)continue;let dx=oe.x-e.x,dy=oe.y-e.y;if(Math.sqrt(dx*dx+dy*dy)<=100&&hits<proj.chain){oe.hp-=proj.damage*0.6;hits++;state.effects.push(createEffect(e.x,e.y,0,proj.color,0.15));state.effects.push(createEffect(oe.x,oe.y,0,proj.color,0.15));if(oe.hp<=0)killEnemy(oe);}}}if(e.hp<=0)killEnemy(e);}
+function applySplash(cx,cy,radius,damage,slow,dot,dotDps){for(let e of state.enemies){if(!e.alive)continue;let dx=e.x-cx,dy=e.y-cy;if(Math.sqrt(dx*dx+dy*dy)<=radius){e.hp-=damage;if(slow>0){e.slowFactor=1-slow;e.slowTimer=2.0;e.speed=e.baseSpeed*e.slowFactor;}if(dot>0){let ex=e.dots.find(d=>d.type==='fire');if(ex){ex.timer=dot;ex.dps=dotDps;}else e.dots.push({type:'fire',dps:dotDps,timer:dot});}if(e.hp<=0)killEnemy(e);}}}
+function killEnemy(e){if(!e.alive)return;e.alive=false;state.gold+=e.reward;state.kills++;for(let i=0;i<10;i++)state.particles.push(createParticle(e.x,e.y,e.color));updateUI();}
+
+// ==================== RENDER ====================
+let grassColors=[];function regrass(){grassColors=[];for(let r=0;r<ROWS;r++){grassColors[r]=[];for(let c=0;c<COLS;c++){let s=55+Math.random()*15;grassColors[r][c]=`rgb(${s+8},${s+28},${s})`;}}}regrass();
+
+function render(ctx){
+  ctx.clearRect(0,0,CW,CH);drawGrid(ctx);drawPath(ctx);drawRangePreview(ctx);
+  for(let t of state.towers)drawTower(ctx,t);for(let e of state.enemies)drawEnemy(ctx,e);
+  for(let p of state.projectiles)drawProjectile(ctx,p);for(let ef of state.effects)drawEffect(ctx,ef);
+  for(let p of state.particles)drawParticle(ctx,p);drawHover(ctx);drawAnnouncement(ctx);
+}
+function drawGrid(ctx){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(pathGrid[r][c]===0){ctx.fillStyle=grassColors[r][c];ctx.fillRect(c*CELL,r*CELL,CELL,CELL);}ctx.strokeStyle='rgba(0,0,0,0.15)';ctx.lineWidth=0.5;for(let c=0;c<=COLS;c++){ctx.beginPath();ctx.moveTo(c*CELL,0);ctx.lineTo(c*CELL,CH);ctx.stroke();}for(let r=0;r<=ROWS;r++){ctx.beginPath();ctx.moveTo(0,r*CELL);ctx.lineTo(CW,r*CELL);ctx.stroke();}}
+function drawPath(ctx){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(pathGrid[r][c]===1){ctx.fillStyle='#c4a45a';ctx.fillRect(c*CELL+1,r*CELL+1,CELL-2,CELL-2);if((r+c+1)%4===0){ctx.fillStyle='rgba(139,115,65,0.3)';ctx.fillRect(c*CELL+5,r*CELL+5,CELL-10,CELL-10);}}let ent=pixelPath[0];ctx.fillStyle='#c43030';ctx.font='bold 14px serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('▼入',ent.x,ent.y+6);let ext=pixelPath[pixelPath.length-1];ctx.textBaseline='top';ctx.fillText('▲营',ext.x,ext.y-6);}
+function drawTower(ctx,t){let def=TOWER_DEFS[t.type],cx=t.x,cy=t.y;ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();ctx.ellipse(cx,cy+3,14,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4a3728';let bs=16;ctx.fillRect(cx-bs,cy-bs,bs*2,bs*2);ctx.strokeStyle='#2c1810';ctx.lineWidth=2;ctx.strokeRect(cx-bs,cy-bs,bs*2,bs*2);let spr=TOWER_SPRITES[t.type];if(spr)drawSprite(ctx,spr,cx-12,cy-15,3,P);if(t.level>1){ctx.fillStyle='#ffd700';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.textBaseline='top';for(let i=0;i<t.level-1;i++)ctx.fillText('★',cx+(i-(t.level-2)/2)*14,cy+bs+4);}}
+function drawEnemy(ctx,e){ctx.save();if(e.type==='general'){ctx.shadowColor='#ff5722';ctx.shadowBlur=12;}let spr=ENEMY_SPRITES[e.sprite];if(spr){let scale=e.radius>15?4:3;drawSprite(ctx,spr,e.x-Math.floor(spr[0].length*scale/2),e.y-Math.floor(spr.length*scale/2),scale,P);}else{ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.lineWidth=2;ctx.stroke();}if(e.slowTimer>0){ctx.fillStyle='rgba(100,180,255,0.3)';ctx.beginPath();ctx.arc(e.x,e.y,e.radius+3,0,Math.PI*2);ctx.fill();}if(e.dots.some(d=>d.type==='fire')){ctx.fillStyle='rgba(255,100,0,0.35)';ctx.beginPath();ctx.arc(e.x,e.y,e.radius+3,0,Math.PI*2);ctx.fill();}ctx.restore();if(e.hp<e.maxHp){let bw=e.radius*2+6,bh=4,bx=e.x-bw/2,by=e.y-e.radius-10;ctx.fillStyle='#1a0e0a';ctx.fillRect(bx,by,bw,bh);let r=e.hp/e.maxHp;ctx.fillStyle=r>0.5?'#4caf50':r>0.25?'#ff9800':'#f44336';ctx.fillRect(bx,by,bw*r,bh);}}
+function drawProjectile(ctx,p){for(let t of p.trail){ctx.fillStyle=`rgba(255,255,255,${t.life*3})`;ctx.beginPath();ctx.arc(t.x,t.y,2,0,Math.PI*2);ctx.fill();}ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.chain>0?5:3.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();}
+function drawEffect(ctx,ef){let alpha=ef.life/ef.maxLife,color=ef.color,r=255,g=255,b=255;if(color.startsWith('#')){r=parseInt(color.slice(1,3),16);g=parseInt(color.slice(3,5),16);b=parseInt(color.slice(5,7),16);}ctx.strokeStyle=`rgba(${r},${g},${b},${alpha})`;ctx.lineWidth=3*alpha;if(ef.radius>0){ctx.beginPath();ctx.arc(ef.x,ef.y,ef.radius*(1-alpha*0.7),0,Math.PI*2);ctx.stroke();}else{ctx.beginPath();ctx.moveTo(ef.x-6,ef.y-6);ctx.lineTo(ef.x+6,ef.y+6);ctx.moveTo(ef.x+6,ef.y-6);ctx.lineTo(ef.x-6,ef.y+6);ctx.stroke();}}
+function drawParticle(ctx,p){let a=p.life/p.maxLife;ctx.fillStyle=p.color;ctx.globalAlpha=a;ctx.beginPath();ctx.arc(p.x,p.y,p.size*a,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+function drawRangePreview(ctx){if(!state.hoverCell||state.phase!=='prep')return;let{col,row}=state.hoverCell;if(col<0||col>=COLS||row<0||row>=ROWS)return;let valid=pathGrid[row][col]===0&&!state.towers.some(t=>t.gridX===col&&t.gridY===row);if(state.selectedTower){let def=TOWER_DEFS[state.selectedTower],cx=col*CELL+CELL/2,cy=row*CELL+CELL/2,canAfford=state.gold>=def.cost;ctx.fillStyle=canAfford&&valid?'rgba(200,200,100,0.15)':'rgba(200,0,0,0.2)';ctx.fillRect(col*CELL,row*CELL,CELL,CELL);if(valid){ctx.strokeStyle=canAfford?'rgba(139,105,20,0.7)':'rgba(200,100,0,0.7)';ctx.lineWidth=2;ctx.strokeRect(col*CELL+1,row*CELL+1,CELL-2,CELL-2);ctx.fillStyle='rgba(200,200,100,0.06)';ctx.beginPath();ctx.arc(cx,cy,def.range,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(200,180,100,0.2)';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(cx,cy,def.range,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}}}
+function drawHover(ctx){if(!state.hoverCell||state.phase!=='prep')return;let{col,row}=state.hoverCell;if(col<0||col>=COLS||row<0||row>=ROWS)return;let placed=state.towers.find(t=>t.gridX===col&&t.gridY===row);if(placed&&!state.selectedTower){ctx.strokeStyle='rgba(255,215,0,0.6)';ctx.lineWidth=2;ctx.strokeRect(col*CELL+1,row*CELL+1,CELL-2,CELL-2);}}
+function drawAnnouncement(ctx){
+  if(!state.announcement)return;let a=state.announcement,alpha=Math.min(1,a.timer);
+  ctx.fillStyle='rgba(0,0,0,'+(alpha*0.6)+')';ctx.fillRect(0,CH/2-60,CW,120);
+  ctx.fillStyle=`rgba(255,215,0,${alpha*0.95})`;ctx.font='bold 32px "Ma Shan Zheng","SimSun",serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,0.8)';ctx.shadowBlur=8;
+  ctx.fillText(a.text,CW/2,CH/2-14);
+  if(a.sub){ctx.fillStyle=`rgba(255,200,100,${alpha*0.9})`;ctx.font='18px "Ma Shan Zheng","SimSun",serif';ctx.fillText(a.sub,CW/2,CH/2+22);}
+  ctx.shadowBlur=0;
+}
+
+// ==================== INPUT ====================
+let canvas=document.getElementById('gameCanvas');canvas.width=CW;canvas.height=CH;let ctx=canvas.getContext('2d');
+function getCanvasPos(e){let r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*CW/r.width,y:(e.clientY-r.top)*CH/r.height};}
+canvas.addEventListener('mousemove',e=>{let p=getCanvasPos(e);state.mouseX=p.x;state.mouseY=p.y;state.hoverCell={col:Math.floor(p.x/CELL),row:Math.floor(p.y/CELL)};});
+canvas.addEventListener('mouseleave',()=>{state.hoverCell=null;});
+canvas.addEventListener('click',e=>{if(state.phase==='over'||state.phase==='victory'||state.phase==='active')return;let p=getCanvasPos(e),col=Math.floor(p.x/CELL),row=Math.floor(p.y/CELL);if(col<0||col>=COLS||row<0||row>=ROWS)return;let placed=state.towers.find(t=>t.gridX===col&&t.gridY===row);if(placed&&!state.selectedTower){state.selectedPlaced=placed;state.selectedTower=null;showTowerPopup(placed);updateUI();return;}if(state.selectedTower){if(pathGrid[row][col]===1)return;if(state.towers.some(t=>t.gridX===col&&t.gridY===row))return;let def=TOWER_DEFS[state.selectedTower];if(state.gold<def.cost)return;state.gold-=def.cost;state.towers.push(createTower(state.selectedTower,col,row));updateUI();hidePopup();}});
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();state.selectedTower=null;state.selectedPlaced=null;hidePopup();updateUI();});
+canvas.addEventListener('touchstart',e=>{e.preventDefault();let t=e.touches[0];if(t){let p=getCanvasPos(t);state.mouseX=p.x;state.mouseY=p.y;state.hoverCell={col:Math.floor(p.x/CELL),row:Math.floor(p.y/CELL)};let ev=new MouseEvent('click',{clientX:t.clientX,clientY:t.clientY});canvas.dispatchEvent(ev);}});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();let t=e.touches[0];if(t){let p=getCanvasPos(t);state.mouseX=p.x;state.mouseY=p.y;state.hoverCell={col:Math.floor(p.x/CELL),row:Math.floor(p.y/CELL)};}});
+document.addEventListener('keydown',e=>{let keys={'1':'archer','2':'xbow','3':'catapult','4':'strategist','5':'firebow','6':'thunder'};if(keys[e.key]){selectTower(keys[e.key]);e.preventDefault();}if(e.key==='Escape'){state.selectedTower=null;state.selectedPlaced=null;hidePopup();updateUI();}if(e.key===' '){e.preventDefault();if(state.phase==='prep')startWave();}if(e.key==='u'||e.key==='U'){if(state.selectedPlaced)upgradeTower(state.selectedPlaced);}if(e.key==='s'||e.key==='S'){if(state.selectedPlaced&&!e.ctrlKey)sellTower(state.selectedPlaced);}});
+
+// ==================== UI ====================
+function selectTower(type){if(state.phase!=='prep')return;let unlocked=getUnlockedTowers(state.wave);if(!unlocked.includes(type))return;state.selectedTower=state.selectedTower===type?null:type;state.selectedPlaced=null;hidePopup();updateUI();}
+function showTowerPopup(tower){let popup=document.getElementById('tower-popup'),def=TOWER_DEFS[tower.type],dmg=Math.floor(def.damage*(1+(tower.level-1)*0.3)),uc=tower.level<MAX_LEVEL?tower.level*def.cost:null,sv=Math.floor(tower.totalInvested*0.6);let html=`<div class="popup-title">${def.name}Lv.${tower.level}</div>`;html+=`<div class="popup-stat">⚔️${dmg} 🎯${def.range} ⏱${def.fireRate}/s</div>`;if(def.splash>0)html+=`<div class="popup-stat">💥溅射${def.splash}px</div>`;if(def.slow>0)html+=`<div class="popup-stat">🐌减速${Math.round(def.slow*100)}%</div>`;if(def.dot>0)html+=`<div class="popup-stat">🔥灼烧${def.dotDps}/s×${def.dot}s</div>`;if(def.chain>0)html+=`<div class="popup-stat">⚡连锁${def.chain}目标</div>`;html+=`<div class="popup-stat" style="color:#ffd700">总耗${tower.totalInvested}粮</div>`;if(uc){let canUp=state.gold>=uc;html+=`<button class="popup-btn upgrade-btn" ${canUp?'':'disabled'} onclick="upgradeTowerById(${tower.id})">⬆升级(${uc}粮)[U]</button>`;}else html+=`<div class="popup-stat" style="color:#ffd700;">已满级</div>`;html+=`<button class="popup-btn sell-btn" onclick="sellTowerById(${tower.id})">💰遣散(${sv}粮)[S]</button>`;popup.innerHTML=html;popup.style.display='block';popup.style.left=Math.min(tower.x+25,CW-170)+'px';popup.style.top=Math.min(tower.y-10,CH-200)+'px';}
+function hidePopup(){document.getElementById('tower-popup').style.display='none';}
+function upgradeTowerById(id){let t=state.towers.find(x=>x.id===id);if(t)upgradeTower(t);}
+function sellTowerById(id){let t=state.towers.find(x=>x.id===id);if(t)sellTower(t);}
+function upgradeTower(tower){if(tower.level>=MAX_LEVEL)return;let cost=tower.level*TOWER_DEFS[tower.type].cost;if(state.gold<cost)return;state.gold-=cost;tower.totalInvested+=cost;tower.level++;state.selectedPlaced=tower;updateUI();let popup=document.getElementById('tower-popup');if(popup.style.display!=='none')showTowerPopup(tower);}
+function sellTower(tower){let refund=Math.floor(tower.totalInvested*0.6);state.gold+=refund;state.towers=state.towers.filter(t=>t!==tower);state.selectedPlaced=null;hidePopup();updateUI();}
+function showOverlay(title,sub){document.getElementById('overlay-title').textContent=title;document.getElementById('overlay-sub').textContent=sub;document.getElementById('game-overlay').style.display='flex';}
+function restartGame(){state={gold:250,lives:20,wave:0,kills:0,phase:'prep',selectedTower:null,selectedPlaced:null,towers:[],enemies:[],projectiles:[],particles:[],effects:[],spawnQueue:[],spawnTimer:0,mouseX:-100,mouseY:-100,hoverCell:null,announcement:null,mapIndex:0};buildPath(MAPS[0]);document.getElementById('game-overlay').style.display='none';hidePopup();regrass();updateUI();}
+function updateUI(){
+  let w=state.wave||0;
+  document.getElementById('lives-display').textContent=state.lives;
+  document.getElementById('gold-display').textContent=state.gold;
+  document.getElementById('wave-display').textContent=Math.max(1,state.wave);
+  document.getElementById('kills-display').textContent=state.kills;
+  let btn=document.getElementById('start-wave-btn');btn.disabled=state.phase==='active'||state.phase==='over'||state.phase==='victory';btn.textContent=state.phase==='active'?'交战中':state.phase==='prep'&&state.wave===0?'出 阵':'下一关';
+  let unlockedT=getUnlockedTowers(w);
+  document.querySelectorAll('.tower-btn').forEach(b=>{
+    let t=b.dataset.type,d=TOWER_DEFS[t];
+    let isUnlocked=unlockedT.includes(t);
+    b.classList.toggle('selected',state.selectedTower===t);
+    b.classList.toggle('locked',!isUnlocked);
+    b.disabled=state.phase!=='prep'||!isUnlocked||state.gold<d.cost;
+    let ulEl=b.querySelector('.tunlock');
+    if(ulEl){if(!isUnlocked){let uw=TOWER_UNLOCK[t];ulEl.textContent=uw>w?'第'+uw+'关解锁':'';ulEl.style.display=uw>w?'':'none';}else ulEl.style.display='none';}
+  });
+  let info=document.getElementById('info-box');
+  if(state.selectedPlaced){info.style.display='block';let t=state.selectedPlaced,d=TOWER_DEFS[t.type],dmg=Math.floor(d.damage*(1+(t.level-1)*0.3)),uc=t.level<MAX_LEVEL?`升级:${t.level*d.cost}粮[U]`:'已满级';info.innerHTML=`<b>${d.name}Lv.${t.level}</b><br><span class="key">攻</span>${dmg} <span class="key">程</span>${d.range}<br><span class="key">速</span>${d.fireRate}/秒<br><span style="color:#4caf50">${uc}</span><br><span style="color:#ff8f00">遣散:${Math.floor(t.totalInvested*0.6)}粮[S]</span>`;}
+  else if(state.selectedTower){info.style.display='block';let d=TOWER_DEFS[state.selectedTower];info.innerHTML=`<b>${d.name}</b><br><span class="key">耗</span>${d.cost}粮 <span class="key">攻</span>${d.damage}<br><span class="key">程</span>${d.range} <span class="key">速</span>${d.fireRate}/s<br>${d.splash?'💥溅射 ':''}${d.slow?'🐌减速 ':''}${d.dot?'🔥灼烧 ':''}${d.chain?'⚡连锁 ':''}<br>${state.gold<d.cost?'<span style="color:#f44336">粮草不足</span>':'<span style="color:#4caf50">点击布阵</span>'}`;}
+  else info.style.display='none';
+  document.getElementById('lives-display').style.color=state.lives<=5?'#f44336':state.lives<=10?'#ff9800':'#ffd700';
+}
+
+// ==================== GAME LOOP ====================
+buildPath(MAPS[0]);
+let lastTime=0;function gameLoop(ts){let dt=(ts-lastTime)/1000;if(dt>0.1)dt=0.1;if(dt<=0)dt=0.016;lastTime=ts;update(dt);render(ctx);requestAnimationFrame(gameLoop);}
+updateUI();requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
