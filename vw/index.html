@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>视频去水印</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--primary:#6C63FF;--primary-dark:#5A52D5;--danger:#FF4757;--success:#2ED573;--warning:#FFA502;--bg:#f5f5f5;--card:#fff;--text:#2f3542;--text-light:#747d8c;--border:#e8e8e8;}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--text);font-size:14px;line-height:1.6;max-width:480px;margin:0 auto;min-height:100vh;}
+.header{text-align:center;padding:32px 20px 16px;}
+.header h1{font-size:28px;font-weight:700;background:linear-gradient(135deg,#6C63FF,#FF4757);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.header p{color:#999;font-size:13px;}
+.tabs{display:flex;background:#fff;border-radius:12px;padding:3px;margin:0 16px 16px;box-shadow:0 2px 12px rgba(0,0,0,0.04);}
+.tab{flex:1;text-align:center;padding:12px 0;border-radius:10px;font-size:14px;color:#999;cursor:pointer;transition:all 0.2s;border:none;background:none;}
+.tab.active{background:linear-gradient(135deg,#6C63FF,#5A52D5);color:#fff;font-weight:600;}
+.card{background:var(--card);border-radius:16px;padding:24px;margin:0 16px 16px;box-shadow:0 4px 20px rgba(0,0,0,0.04);}
+.label{font-size:14px;font-weight:600;color:#333;margin-bottom:8px;display:block;}
+.input{width:100%;min-height:100px;background:#f8f9fa;border-radius:10px;padding:14px;font-size:14px;border:2px solid #eee;resize:vertical;font-family:inherit;outline:none;transition:border 0.2s;}
+.input:focus{border-color:var(--primary);}
+.tags{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.tag{background:#f0eeff;color:var(--primary);padding:8px 18px;border-radius:20px;font-size:12px;cursor:pointer;border:none;transition:all 0.2s;}
+.tag:hover{background:#dddaff;}
+.btn{display:block;width:100%;border:none;border-radius:28px;font-size:16px;font-weight:600;padding:14px 0;text-align:center;cursor:pointer;transition:all 0.2s;letter-spacing:1px;margin-top:16px;}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+.btn-primary{background:linear-gradient(135deg,#6C63FF,#5A52D5);color:#fff;}
+.btn-primary:hover:not(:disabled){opacity:0.9;transform:translateY(-1px);}
+.btn-success{background:linear-gradient(135deg,#2ED573,#26ae60);color:#fff;}
+.btn-warning{background:linear-gradient(135deg,#FFA502,#ff8800);color:#fff;}
+.btn-outline{background:#fff;color:var(--primary);border:2px solid var(--primary);}
+.upload-area{border:3px dashed #ddd;border-radius:16px;padding:50px 20px;text-align:center;cursor:pointer;transition:all 0.2s;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.upload-area:hover{border-color:var(--primary);background:#fafaff;}
+.upload-area .icon{font-size:48px;margin-bottom:10px;}
+.upload-area .title{font-size:15px;color:#333;font-weight:500;}
+.upload-area .hint{font-size:12px;color:#bbb;margin-top:4px;}
+.upload-area.has-file{border-color:var(--primary);background:#fafaff;padding:20px;}
+video{width:100%;max-height:260px;border-radius:10px;background:#000;}
+.file-info{display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;font-size:12px;color:#999;}
+.file-info .rechoose{color:var(--primary);cursor:pointer;font-weight:500;}
+.pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+.pos-item{padding:10px 4px;text-align:center;background:#f8f9fa;border-radius:10px;font-size:12px;cursor:pointer;border:2px solid transparent;transition:all 0.2s;}
+.pos-item:hover{border-color:#ccc;}
+.pos-item.active{background:#f0eeff;border-color:var(--primary);color:var(--primary);font-weight:600;}
+.progress-wrap{text-align:center;padding:32px 0;}
+.spinner{width:60px;height:60px;border-radius:50%;border:4px solid #eee;border-top-color:var(--primary);animation:spin 0.8s linear infinite;margin:0 auto 24px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.status-text{font-size:18px;font-weight:600;color:#333;margin-bottom:24px;}
+.progress-bar{width:100%;height:8px;background:#eee;border-radius:4px;overflow:hidden;margin-bottom:10px;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#6C63FF,#FF4757);border-radius:4px;transition:width 0.3s;}
+.progress-pct{font-size:16px;font-weight:700;color:var(--primary);}
+.hint-text{margin-top:16px;font-size:13px;color:#bbb;}
+.result-section{text-align:center;}
+.result-section .ok{font-size:48px;margin-bottom:8px;}
+.result-section h2{color:var(--success);margin-bottom:20px;}
+.result-btns{display:flex;flex-direction:column;gap:10px;}
+.result-btns button{margin-top:0;}
+.preview-box{border-radius:12px;overflow:hidden;margin-bottom:16px;}
+.guide{margin:0 16px 24px;opacity:0.85;}
+.guide h3{font-size:14px;margin-bottom:8px;}
+.guide li{font-size:12px;color:#888;line-height:1.8;margin-left:16px;}
+.hidden{display:none !important;}
+.flex{display:flex;}
+.flex-col{flex-direction:column;}
+.gap-8{gap:8px;}
+.mt-8{margin-top:8px;}
+.mt-16{margin-top:16px;}
+.text-center{text-align:center;}
+.text-light{color:var(--text-light);}
+@media(max-width:360px){.header h1{font-size:24px;}.tab{font-size:13px;}.card{padding:18px;}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📹 视频去水印</h1>
+  <p>支持链接解析 + 本地处理</p>
+</div>
+
+<!-- Tab -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('link')">🔗 粘贴链接</button>
+  <button class="tab" onclick="switchTab('upload')">📁 本地上传</button>
+</div>
+
+<!-- ====== 链接模式 ====== -->
+<div id="linkPanel" class="card">
+  <label class="label">粘贴视频分享链接</label>
+  <textarea class="input" id="linkInput" placeholder="抖音/快手/小红书的分享链接粘贴到这里..."></textarea>
+  <div class="tags">
+    <button class="tag" onclick="document.getElementById('linkInput').placeholder='例如: https://v.douyin.com/xxxxx/'">🎵 抖音</button>
+    <button class="tag" onclick="document.getElementById('linkInput').placeholder='例如: https://v.kuaishou.com/xxxxx'">🎬 快手</button>
+    <button class="tag" onclick="document.getElementById('linkInput').placeholder='例如: https://xhslink.com/xxxxx'">📕 小红书</button>
+  </div>
+  <button class="btn btn-primary" id="linkBtn" onclick="parseLink()">立即解析</button>
+</div>
+
+<!-- ====== 上传模式 ====== -->
+<div id="uploadPanel" class="card hidden">
+  <div class="upload-area" id="uploadArea" onclick="selectVideo()">
+    <span class="icon">📹</span>
+    <span class="title">点击选择视频</span>
+    <span class="hint">支持 mp4、mov 等格式，输出 webm，最大 100MB</span>
+  </div>
+  <div id="filePreview" class="hidden">
+    <div style="position:relative;display:inline-block;width:100%;line-height:0;cursor:crosshair;border-radius:10px;overflow:hidden;">
+      <video id="previewVideo" controls src="" style="width:100%;max-height:280px;border-radius:0;"></video>
+      <canvas id="selectCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></canvas>
+    </div>
+    <div class="file-info">
+      <span id="fileInfo"></span>
+      <span class="rechoose" onclick="selectVideo()">重新选择</span>
+    </div>
+  </div>
+  <div id="posSection" class="hidden mt-16">
+    <label class="label">水印位置</label>
+    <div class="pos-grid">
+      <div class="pos-item active" onclick="setPos('br',this)">↘ 右下角</div>
+      <div class="pos-item" onclick="setPos('tr',this)">↗ 右上角</div>
+      <div class="pos-item" onclick="setPos('bl',this)">↙ 左下角</div>
+      <div class="pos-item" onclick="setPos('tl',this)">↖ 左上角</div>
+      <div class="pos-item" onclick="setPos('center',this)">⊙ 居中</div>
+      <div class="pos-item" onclick="setPos('manual',this)">🖱 手动框选</div>
+      <div class="pos-item" onclick="setPos('custom',this)">✏️ 自定义</div>
+    </div>
+    <div id="customPos" class="flex gap-8 mt-8 hidden">
+      <input class="input" id="posX" placeholder="X%" style="min-height:auto;flex:1">
+      <input class="input" id="posY" placeholder="Y%" style="min-height:auto;flex:1">
+      <input class="input" id="posW" placeholder="W%" style="min-height:auto;flex:1">
+      <input class="input" id="posH" placeholder="H%" style="min-height:auto;flex:1">
+    </div>
+    <div id="manualHint" class="hidden mt-8" style="font-size:12px;color:var(--primary);text-align:center;">
+      🖱 在视频上按住鼠标拖动框选水印区域
+    </div>
+  </div>
+  <button class="btn btn-primary" id="uploadBtn" onclick="processVideo()" disabled>开始去水印</button>
+</div>
+
+<!-- ====== 处理中 ====== -->
+<div id="processPanel" class="card hidden text-center">
+  <div class="spinner"></div>
+  <div class="status-text" id="statusText">正在初始化...</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="progress-pct" id="progressPct">0%</div>
+  <div class="hint-text" id="hintText">正在加载处理引擎，请稍候...</div>
+</div>
+
+<!-- ====== 结果 ====== -->
+<div id="resultPanel" class="card hidden">
+  <div class="result-section">
+    <div class="ok">✅</div>
+    <h2>去水印成功！</h2>
+    <div class="preview-box"><video id="resultVideo" controls src="" style="width:100%;max-height:300px;border-radius:10px;"></video></div>
+    <div class="result-btns">
+      <button class="btn btn-success" onclick="downloadVideo()">💾 下载视频</button>
+      <button class="btn btn-outline" onclick="resetApp()">← 处理新视频</button>
+    </div>
+  </div>
+</div>
+
+<!-- 说明 -->
+<div class="guide">
+  <h3>📋 使用说明</h3>
+  <ol>
+    <li><b>粘贴链接</b>：复制抖音/快手分享链接，粘贴后点击解析，直接获取无水印视频地址</li>
+    <li><b>本地上传</b>：选择视频 → 标记水印位置 → 自动模糊去除 → 下载</li>
+    <li>本地处理使用浏览器本地运算，<b>无需上传到任何服务器</b>，隐私安全</li>
+    <li>输出格式为 WebM，处理时间 ≈ 视频时长（1倍速）</li>
+  </ol>
+</div>
+
+<!-- Canvas processing engine (no external deps, works offline) -->
+<script>
+// ==================== STATE ====================
+let currentTab='link';
+let videoFile=null;
+let watermarkPos='br';
+let resultBlob=null;
+let mediaRecorder=null;
+let recordedChunks=[];
+let processingActive=false;
+
+const posMap={
+  br:{x:75,y:83,w:22,h:12},
+  tr:{x:75,y:5,w:22,h:12},
+  bl:{x:3,y:83,w:22,h:12},
+  tl:{x:3,y:5,w:22,h:12},
+  center:{x:40,y:44,w:20,h:12}
+};
+
+// ==================== TAB ====================
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active',(i===0&&tab==='link')||(i===1&&tab==='upload'));
+  });
+  document.getElementById('linkPanel').classList.toggle('hidden',tab!=='link');
+  document.getElementById('uploadPanel').classList.toggle('hidden',tab!=='upload');
+  document.getElementById('processPanel').classList.add('hidden');
+  document.getElementById('resultPanel').classList.add('hidden');
+}
+
+// ==================== 链接解析 ====================
+async function parseLink(){
+  const url=document.getElementById('linkInput').value.trim();
+  if(!url)return alert('请先粘贴视频分享链接');
+  const btn=document.getElementById('linkBtn');
+  btn.disabled=true;btn.textContent='解析中...';
+
+  try{
+    // 提取视频 ID
+    let videoId=null,platform='';
+    if(url.includes('douyin.com')||url.includes('iesdouyin.com')){
+      platform='douyin';
+      const m=url.match(/video\/(\d+)/)||url.match(/v\.douyin\.com\/(\w+)/);
+      if(m)videoId=m[1];
+    }else if(url.includes('kuaishou.com')){
+      platform='kuaishou';
+      const m=url.match(/photo\/(\w+)/)||url.match(/short-video\/(\w+)/);
+      if(m)videoId=m[1];
+    }else if(url.includes('xhslink.com')||url.includes('xiaohongshu.com')){
+      platform='xhs';
+    }
+
+    if(!videoId&&platform!=='xhs'){
+      alert('无法识别此链接，请确认是抖音/快手的分享链接。\n\n提示：在APP内点击"分享"→"复制链接"');
+      btn.disabled=false;btn.textContent='立即解析';return;
+    }
+
+    // 调用免费解析 API
+    let apiUrl='';
+    if(platform==='douyin'){
+      // 使用多个备用 API
+      const apis=[
+        `https://api.iyk0.com/douyin/?url=${encodeURIComponent(url)}`,
+        `https://api.pearktrue.cn/api/video/douyin/?url=${encodeURIComponent(url)}`
+      ];
+      for(const api of apis){
+        try{
+          const r=await fetch(api);const d=await r.json();
+          if(d.code===200||d.code===0||d.video_url){
+            const vurl=d.video_url||d.url||d.data?.video_url||d.data?.url;
+            if(vurl){showLinkResult(vurl,d.title||d.data?.title||'');return;}
+          }
+        }catch(e){continue;}
+      }
+      // 备用：直接构造无水印地址
+      try{
+        const r=await fetch(`https://www.iesdouyin.com/web/api/v2/aweme/iteminfo/?item_ids=${videoId}`,{
+          headers:{'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)'}
+        });
+        const d=await r.json();
+        const item=d.item_list?.[0];if(!item)throw new Error('no item');
+        const play=item.video?.play_addr?.url_list?.[0];
+        if(play){showLinkResult(play.replace('playwm','play'),item.desc||'');return;}
+      }catch(e){}
+      alert('解析失败，可能该视频已删除或设为了私密。\n请尝试在APP内重新复制链接。');
+    }else{
+      alert(`${platform==='kuaishou'?'快手':'小红书'}链接解析正在开发中，请使用"本地上传"功能。\n\n步骤：下载视频到手机 → 在本页面上传 → 去水印`);
+    }
+  }catch(e){
+    alert('网络错误: '+e.message);
+  }
+  btn.disabled=false;btn.textContent='立即解析';
+}
+
+function showLinkResult(videoUrl,title){
+  document.getElementById('linkPanel').classList.add('hidden');
+  const rp=document.getElementById('resultPanel');
+  rp.classList.remove('hidden');
+  rp.querySelector('.ok').textContent='🎉';
+  rp.querySelector('h2').textContent=title||'解析成功';
+  document.getElementById('resultVideo').src=videoUrl;
+  resultBlob=null; // link result — download via URL
+  // 修改下载按钮行为
+  const dlBtn=rp.querySelector('.btn-success');
+  dlBtn.textContent='💾 打开/下载视频';
+  dlBtn.onclick=()=>{window.open(videoUrl,'_blank');};
+}
+
+// ==================== 视频选择 ====================
+function selectVideo(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='video/*';
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    if(f.size>100*1024*1024){alert('视频文件不能超过 100MB');return;}
+    videoFile=f;
+    const url=URL.createObjectURL(f);
+    document.getElementById('previewVideo').src=url;
+    document.getElementById('fileInfo').textContent=`${(f.size/1024/1024).toFixed(1)}MB · ${f.name}`;
+    document.getElementById('uploadArea').classList.add('hidden');
+    document.getElementById('filePreview').classList.remove('hidden');
+    document.getElementById('posSection').classList.remove('hidden');
+    document.getElementById('uploadBtn').disabled=false;
+  };
+  inp.click();
+}
+
+function setPos(pos,el){
+  watermarkPos=pos;
+  document.querySelectorAll('.pos-item').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('customPos').classList.toggle('hidden',pos!=='custom');
+  const manualHint=document.getElementById('manualHint');
+  const selectCanvas=document.getElementById('selectCanvas');
+  if(pos==='manual'){
+    manualHint.classList.remove('hidden');
+    selectCanvas.style.pointerEvents='auto';
+    setupManualSelect();
+  }else{
+    manualHint.classList.add('hidden');
+    selectCanvas.style.pointerEvents='none';
+    clearSelection();
+  }
+}
+
+// ====== 手动框选 ======
+let selection={sx:0,sy:0,ex:0,ey:0,drawing:false};
+let manualPos=null; // 框选结果 {x,y,w,h} 百分比
+
+function setupManualSelect(){
+  const video=document.getElementById('previewVideo');
+  const canvas=document.getElementById('selectCanvas');
+  const ctx=canvas.getContext('2d');
+
+  function updateCanvasSize(){
+    const rect=video.getBoundingClientRect();
+    canvas.width=rect.width;
+    canvas.height=rect.height;
+    canvas.style.width=rect.width+'px';
+    canvas.style.height=rect.height+'px';
+  }
+  video.addEventListener('loadedmetadata',updateCanvasSize);
+  updateCanvasSize();
+
+  function getPos(e){
+    const rect=video.getBoundingClientRect();
+    return{
+      x:(e.clientX-rect.left)/rect.width,
+      y:(e.clientY-rect.top)/rect.height
+    };
+  }
+
+  function drawRect(){
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    if(!selection.drawing&&!manualPos)return;
+    let sx,sy,ex,ey;
+    if(manualPos){
+      sx=manualPos.x*w/100;sy=manualPos.y*h/100;
+      ex=(manualPos.x+manualPos.w)*w/100;ey=(manualPos.y+manualPos.h)*h/100;
+    }else{
+      sx=Math.min(selection.sx,selection.ex)*w;
+      sy=Math.min(selection.sy,selection.ey)*h;
+      ex=Math.max(selection.sx,selection.ex)*w;
+      ey=Math.max(selection.sy,selection.ey)*h;
+    }
+    const rw=ex-sx,rh=ey-sy;
+    if(rw<3||rh<3)return;
+    // 半透明填充
+    ctx.fillStyle='rgba(255,75,87,0.25)';
+    ctx.fillRect(sx,sy,rw,rh);
+    // 边框
+    ctx.strokeStyle='#FF4757';
+    ctx.lineWidth=2;
+    ctx.setLineDash([6,3]);
+    ctx.strokeRect(sx,sy,rw,rh);
+    ctx.setLineDash([]);
+    // 尺寸标签
+    if(manualPos||!selection.drawing){
+      ctx.fillStyle='rgba(0,0,0,0.8)';
+      const label=`${Math.round(rw)}×${Math.round(rh)}px`;
+      ctx.font='12px sans-serif';
+      const m=ctx.measureText(label);
+      const lx=sx+4,ly=sy>20?sy-6:sy+rh+18;
+      ctx.fillRect(lx-2,ly-14,m.width+6,18);
+      ctx.fillStyle='#fff';
+      ctx.fillText(label,lx+1,ly);
+    }
+  }
+
+  canvas.onpointerdown=e=>{
+    if(watermarkPos!=='manual')return;
+    canvas.setPointerCapture(e.pointerId);
+    const p=getPos(e);
+    selection={sx:p.x,sy:p.y,ex:p.x,ey:p.y,drawing:true};
+    manualPos=null;
+    drawRect();
+  };
+  canvas.onpointermove=e=>{
+    if(!selection.drawing)return;
+    const p=getPos(e);
+    selection.ex=p.x;selection.ey=p.y;
+    drawRect();
+  };
+  canvas.onpointerup=e=>{
+    if(!selection.drawing)return;
+    selection.drawing=false;
+    const sx=Math.min(selection.sx,selection.ex);
+    const sy=Math.min(selection.sy,selection.ey);
+    const ex=Math.max(selection.sx,selection.ex);
+    const ey=Math.max(selection.sy,selection.ey);
+    const rw=ex-sx,rh=ey-sy;
+    if(rw<0.01||rh<0.01){clearSelection();return;}
+    // 保存百分比坐标
+    manualPos={x:Math.round(sx*100),y:Math.round(sy*100),w:Math.round(rw*100),h:Math.round(rh*100)};
+    // 更新自定义输入框
+    document.getElementById('posX').value=manualPos.x;
+    document.getElementById('posY').value=manualPos.y;
+    document.getElementById('posW').value=manualPos.w;
+    document.getElementById('posH').value=manualPos.h;
+    drawRect();
+  };
+}
+
+function clearSelection(){
+  manualPos=null;selection={sx:0,sy:0,ex:0,ey:0,drawing:false};
+  const ctx=document.getElementById('selectCanvas').getContext('2d');
+  ctx.clearRect(0,0,9999,9999);
+}
+
+// ==================== Canvas + MediaRecorder 本地处理 ====================
+async function processVideo(){
+  if(!videoFile)return;
+  processingActive=true;
+
+  document.getElementById('uploadPanel').classList.add('hidden');
+  const pp=document.getElementById('processPanel');
+  pp.classList.remove('hidden');
+  document.getElementById('progressFill').style.width='0%';
+  document.getElementById('progressPct').textContent='0%';
+  document.getElementById('statusText').textContent='正在准备...';
+  document.getElementById('hintText').textContent='使用浏览器本地处理，视频不会上传';
+
+  try{
+    // 获取水印位置
+    let pos;
+    if(watermarkPos==='manual'&&manualPos){
+      pos=manualPos;
+    }else if(watermarkPos==='custom'){
+      pos={x:parseFloat(document.getElementById('posX').value)||75,y:parseFloat(document.getElementById('posY').value)||83,w:parseFloat(document.getElementById('posW').value)||22,h:parseFloat(document.getElementById('posH').value)||12};
+    }else{pos=posMap[watermarkPos]||posMap.br;}
+
+    const videoUrl=URL.createObjectURL(videoFile);
+
+    // 创建视频元素读取元数据
+    const probeVideo=document.createElement('video');
+    probeVideo.preload='metadata';probeVideo.src=videoUrl;
+    await new Promise((resolve,reject)=>{
+      probeVideo.onloadedmetadata=resolve;
+      probeVideo.onerror=reject;
+      setTimeout(reject,10000);
+    });
+
+    const vw=probeVideo.videoWidth||1920;
+    const vh=probeVideo.videoHeight||1080;
+    const dur=probeVideo.duration||10;
+    // 计算水印像素区域
+    const lx=Math.floor(vw*pos.x/100);
+    const ly=Math.floor(vh*pos.y/100);
+    const lw=Math.floor(vw*pos.w/100);
+    const lh=Math.floor(vh*pos.h/100);
+    URL.revokeObjectURL(videoUrl);
+
+    document.getElementById('hintText').textContent=`视频: ${vw}×${vh}px · ${dur.toFixed(0)}秒 · 水印: ${lw}×${lh}px`;
+
+    // 创建处理用视频元素
+    const video=document.createElement('video');
+    video.src=URL.createObjectURL(videoFile);
+    video.preload='auto';video.muted=true;video.playsInline=true;
+    video.playbackRate=1; // 原速处理保证输出时长正确
+
+    // 创建离屏 Canvas
+    const canvas=document.createElement('canvas');
+    canvas.width=vw;canvas.height=vh;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+
+    // 创建 MediaRecorder 录制 canvas 流
+    const stream=canvas.captureStream(30); // 30fps
+    const mimeType=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm;codecs=vp8';
+    mediaRecorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:5000000});
+    recordedChunks=[];
+
+    mediaRecorder.ondataavailable=e=>{if(e.data.size>0)recordedChunks.push(e.data);};
+    mediaRecorder.onstop=()=>{
+      resultBlob=new Blob(recordedChunks,{type:'video/webm'});
+      processingActive=false;
+      document.getElementById('processPanel').classList.add('hidden');
+      const url=URL.createObjectURL(resultBlob);
+      document.getElementById('resultVideo').src=url;
+      const rp=document.getElementById('resultPanel');
+      rp.classList.remove('hidden');
+      rp.querySelector('.ok').textContent='✅';
+      rp.querySelector('h2').textContent='去水印成功！';
+      const dlBtn=rp.querySelector('.btn-success');
+      dlBtn.textContent='💾 下载视频';
+      dlBtn.onclick=downloadVideo;
+      URL.revokeObjectURL(video.src);
+    };
+
+    // 每帧绘制（带水印模糊覆盖）
+    let startTime=null;
+    const drawFrame=()=>{
+      if(!processingActive||video.ended||video.paused&&video.currentTime>0.1){
+        mediaRecorder.stop();
+        return;
+      }
+      const elapsed=startTime?(Date.now()-startTime)/1000:0;
+      const pct=Math.min(95,Math.floor((video.currentTime/dur)*100));
+      document.getElementById('progressFill').style.width=pct+'%';
+      document.getElementById('progressPct').textContent=pct+'%';
+      document.getElementById('statusText').textContent=pct<30?'分析水印区域...':pct<70?'模糊覆盖水印...':'即将完成...';
+
+      // 绘制当前帧
+      ctx.drawImage(video,0,0,vw,vh);
+      // 去水印：扩取周边区域 → 重度模糊 → 羽化融合
+      if(lw>0&&lh>0){
+        // 扩展 feather 像素取周围颜色
+        const feather=Math.max(12,Math.floor(Math.min(lw,lh)*0.5));
+        const rx=Math.max(0,lx-feather);
+        const ry=Math.max(0,ly-feather);
+        const rr=Math.min(vw,lx+lw+feather);
+        const rb=Math.min(vh,ly+lh+feather);
+        const rw=rr-rx,rh=rb-ry;
+        if(rw>0&&rh>0){
+          // 保存原图区域
+          const orig=ctx.getImageData(rx,ry,rw,rh);
+          // 重度多轮模糊（6轮 ≈ 强高斯模糊），模糊半径更大
+          const blurred=multiBlur(new ImageData(new Uint8ClampedArray(orig.data),rw,rh),rw,rh,Math.max(6,Math.floor(feather*0.45)),6);
+          // 创建羽化遮罩：中心100%模糊，边缘渐变到0%
+          const mask=createFeatherMask(rw,rh,feather);
+          // 逐像素混合：result = blurred * mask + original * (1-mask)
+          for(let i=0;i<rw*rh*4;i+=4){
+            const m=mask[i/4];
+            orig.data[i]=blurred.data[i]*m+orig.data[i]*(1-m);
+            orig.data[i+1]=blurred.data[i+1]*m+orig.data[i+1]*(1-m);
+            orig.data[i+2]=blurred.data[i+2]*m+orig.data[i+2]*(1-m);
+          }
+          ctx.putImageData(orig,rx,ry);
+        }
+      }
+      requestAnimationFrame(drawFrame);
+    };
+
+    // 开始播放和录制
+    await video.play();
+    startTime=Date.now();
+    mediaRecorder.start(100); // 每100ms输出数据块
+    drawFrame();
+
+  }catch(e){
+    processingActive=false;
+    document.getElementById('processPanel').classList.add('hidden');
+    document.getElementById('uploadPanel').classList.remove('hidden');
+    console.error(e);
+    alert('处理失败: '+e.message+'\n\n建议：\n1. 使用 Chrome 浏览器\n2. 视频不要超过 60 秒\n3. 重试一次');
+  }
+}
+
+// 单次盒式模糊（横向+纵向分离，O(n)效率）
+function boxBlurH(imgData,w,h,r){
+  const d=imgData.data;const copy=new Uint8ClampedArray(d);
+  for(let y=0;y<h;y++){let sR=0,sG=0,sB=0,c=0;
+    for(let x=0;x<w+r;x++){if(x<w){sR+=copy[(y*w+x)*4];sG+=copy[(y*w+x)*4+1];sB+=copy[(y*w+x)*4+2];c++;}
+      if(x>r*2){const ex=x-r*2-1;sR-=copy[(y*w+ex)*4];sG-=copy[(y*w+ex)*4+1];sB-=copy[(y*w+ex)*4+2];c--;}
+      if(x>=r){const bx=x-r;d[(y*w+bx)*4]=sR/c;d[(y*w+bx)*4+1]=sG/c;d[(y*w+bx)*4+2]=sB/c;}
+    }}
+}
+function boxBlurV(imgData,w,h,r){
+  const d=imgData.data;const copy=new Uint8ClampedArray(d);
+  for(let x=0;x<w;x++){let sR=0,sG=0,sB=0,c=0;
+    for(let y=0;y<h+r;y++){if(y<h){sR+=copy[(y*w+x)*4];sG+=copy[(y*w+x)*4+1];sB+=copy[(y*w+x)*4+2];c++;}
+      if(y>r*2){const ey=y-r*2-1;sR-=copy[(ey*w+x)*4];sG-=copy[(ey*w+x)*4+1];sB-=copy[(ey*w+x)*4+2];c--;}
+      if(y>=r){const by=y-r;d[(by*w+x)*4]=sR/c;d[(by*w+x)*4+1]=sG/c;d[(by*w+x)*4+2]=sB/c;}
+    }}
+}
+// 多次盒式模糊近似高斯模糊
+function multiBlur(imgData,w,h,radius,passes){
+  for(let i=0;i<passes;i++){
+    boxBlurH(imgData,w,h,radius);
+    boxBlurV(imgData,w,h,radius);
+  }
+  return imgData;
+}
+
+// 创建羽化遮罩：边缘渐变从0到1，中心区域全1
+function createFeatherMask(w,h,feather){
+  const mask=new Float32Array(w*h);
+  const f=Math.min(feather,Math.floor(Math.min(w,h)/3));
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      // 到四条边的最近距离
+      const dl=x,dr=w-1-x,dt=y,db=h-1-y;
+      const d=Math.min(dl,dr,dt,db);
+      // 在 feather 范围内线性过渡
+      mask[y*w+x]=Math.min(1,d/f);
+    }
+  }
+  return mask;
+}
+
+function downloadVideo(){
+  if(!resultBlob){alert('没有可下载的视频');return;}
+  const url=URL.createObjectURL(resultBlob);
+  const a=document.createElement('a');
+  a.href=url;a.download='nowatermark_'+Date.now()+'.webm';
+  document.body.appendChild(a);a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+
+function resetApp(){
+  processingActive=false;
+  if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop();
+  videoFile=null;resultBlob=null;recordedChunks=[];clearSelection();
+  document.getElementById('resultPanel').classList.add('hidden');
+  document.getElementById('processPanel').classList.add('hidden');
+  document.getElementById('filePreview').classList.add('hidden');
+  document.getElementById('posSection').classList.add('hidden');
+  document.getElementById('uploadArea').classList.remove('hidden');
+  document.getElementById('uploadBtn').disabled=true;
+  document.getElementById('linkBtn').disabled=false;
+  document.getElementById('linkBtn').textContent='立即解析';
+  document.getElementById('linkInput').value='';
+  if(currentTab==='link'){document.getElementById('linkPanel').classList.remove('hidden');}
+  else{document.getElementById('uploadPanel').classList.remove('hidden');}
+  document.getElementById('progressFill').style.width='0%';
+  document.getElementById('progressPct').textContent='0%';
+  document.getElementById('statusText').textContent='正在准备...';
+  document.getElementById('hintText').textContent='使用浏览器本地处理，视频不会上传';
+}
+</script>
+</body>
+</html>
