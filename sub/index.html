@@ -6,38 +6,29 @@
 <title>视频去字幕</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-body{background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:500px;margin:0 auto;min-height:100vh;color:#333;}
-/* 头部 */
-.header{background:linear-gradient(135deg,#07C160,#06AD56);color:#fff;padding:28px 20px 24px;text-align:center;}
+body{background:#f0f2f5;font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:500px;margin:0 auto;min-height:100vh;color:#333;}
+.header{background:linear-gradient(135deg,#07C160,#06AD56);color:#fff;padding:26px 20px 22px;text-align:center;}
 .header h1{font-size:22px;font-weight:600;margin-bottom:4px;}
 .header p{font-size:13px;opacity:0.85;}
-/* 卡片 */
-.card{background:#fff;border-radius:14px;padding:20px;margin:16px 14px;box-shadow:0 1px 8px rgba(0,0,0,0.04);}
-.card-title{font-size:15px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
-.card-title .icon{font-size:20px;}
-/* 上传区 */
-.upload-box{border:2px dashed #ddd;border-radius:12px;padding:40px 20px;text-align:center;cursor:pointer;transition:all 0.2s;}
+.card{background:#fff;border-radius:14px;padding:18px;margin:14px 12px;box-shadow:0 1px 8px rgba(0,0,0,0.04);}
+.card-title{font-size:15px;font-weight:600;margin-bottom:10px;}
+/* 上传 */
+.upload-box{border:2px dashed #ddd;border-radius:12px;padding:36px 20px;text-align:center;cursor:pointer;transition:all 0.2s;}
 .upload-box:hover{border-color:#07C160;background:#f6fff8;}
-.upload-box .big-icon{font-size:52px;margin-bottom:10px;}
-.upload-box .up-title{font-size:16px;color:#333;font-weight:500;}
-.upload-box .up-hint{font-size:12px;color:#999;margin-top:4px;}
-/* 预览 */
-.preview-wrap{position:relative;border-radius:10px;overflow:hidden;background:#000;line-height:0;}
-.preview-wrap video{width:100%;display:block;}
-.overlay-bar{position:absolute;left:0;right:0;bottom:0;background:rgba(255,75,87,0.35);border-top:2px solid #FF4757;pointer-events:none;transition:height 0.15s;}
-.overlay-label{position:absolute;left:50%;transform:translateX(-50%);color:#fff;font-size:12px;font-weight:600;background:rgba(255,75,87,0.9);padding:3px 10px;border-radius:10px;white-space:nowrap;pointer-events:none;transition:bottom 0.15s;}
-.video-info{display:flex;justify-content:space-between;align-items:center;padding:8px 0 0;font-size:12px;color:#999;}
-.video-info .rechoose{color:#07C160;cursor:pointer;font-weight:500;}
-/* 滑块 */
-.slider-group{margin-top:12px;}
-.slider-label{display:flex;justify-content:space-between;font-size:13px;color:#666;margin-bottom:6px;}
-.slider-label .val{color:#07C160;font-weight:600;}
-input[type=range]{width:100%;height:6px;-webkit-appearance:none;background:#e8e8e8;border-radius:3px;outline:none;}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;background:#07C160;border-radius:50%;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.15);}
+.upload-box .big-icon{font-size:48px;margin-bottom:8px;}
+.upload-box .title{font-size:15px;color:#333;font-weight:500;}
+.upload-box .hint{font-size:12px;color:#999;margin-top:4px;}
+/* 预览+框选 */
+.preview-container{position:relative;border-radius:10px;overflow:hidden;background:#000;line-height:0;cursor:crosshair;user-select:none;-webkit-user-select:none;}
+.preview-container video{width:100%;display:block;pointer-events:none;}
+.preview-container canvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+.area-info{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#999;padding:6px 0 0;}
+.area-info .rechoose{color:#07C160;cursor:pointer;font-weight:500;}
+.drag-hint{text-align:center;font-size:12px;color:#07C160;margin-top:6px;}
 /* 按钮 */
 .btn{display:block;width:100%;padding:14px;border:none;border-radius:26px;font-size:16px;font-weight:600;cursor:pointer;text-align:center;transition:all 0.15s;}
 .btn:disabled{opacity:0.45;cursor:not-allowed;}
-.btn-primary{background:linear-gradient(135deg,#07C160,#06AD56);color:#fff;margin-top:12px;}
+.btn-primary{background:linear-gradient(135deg,#07C160,#06AD56);color:#fff;margin-top:10px;}
 .btn-primary:active:not(:disabled){transform:scale(0.98);}
 .btn-outline{background:#fff;color:#07C160;border:2px solid #07C160;margin-top:8px;}
 /* 进度 */
@@ -51,9 +42,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 /* 结果 */
 .result-section{text-align:center;}
 .result-section .ok{font-size:56px;margin-bottom:8px;}
-.result-section h2{font-size:18px;color:#07C160;margin-bottom:16px;}
+.result-section h2{font-size:18px;color:#07C160;margin-bottom:14px;}
 .result-section video{width:100%;border-radius:10px;margin-bottom:12px;background:#000;}
-/* 隐藏 */
 .hidden{display:none !important;}
 </style>
 </head>
@@ -61,37 +51,33 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 
 <div class="header">
   <h1>🎬 视频去字幕</h1>
-  <p>一键去除视频底部字幕 · 裁剪模式无痕</p>
+  <p>框选字幕区域 · 智能填充无痕去除</p>
 </div>
 
-<!-- 上传区 -->
+<!-- 上传 -->
 <div class="card" id="uploadCard">
-  <div class="upload-box" onclick="selectVideo()" id="uploadBox">
+  <div class="upload-box" onclick="selectVideo()">
     <div class="big-icon">📁</div>
-    <div class="up-title">点击选择视频</div>
-    <div class="up-hint">支持 mp4 / mov / webm</div>
+    <div class="title">点击选择视频</div>
+    <div class="hint">支持 mp4 / mov / webm</div>
   </div>
 </div>
 
-<!-- 预览区 -->
+<!-- 预览 + 框选 -->
 <div class="card hidden" id="previewCard">
-  <div class="preview-wrap">
+  <div class="preview-container" id="previewContainer">
     <video id="previewVideo" playsinline muted loop></video>
-    <div class="overlay-bar" id="overlayBar"></div>
-    <div class="overlay-label" id="overlayLabel">字幕区</div>
+    <canvas id="selectCanvas"></canvas>
   </div>
-  <div class="video-info">
+  <div class="drag-hint" id="dragHint">👆 在视频上拖动框选字幕区域</div>
+  <div class="area-info">
     <span id="videoMeta"></span>
     <span class="rechoose" onclick="selectVideo()">重新选择</span>
   </div>
-  <div class="slider-group">
-    <div class="slider-label"><span>字幕区域高度</span><span class="val" id="heightVal">20%</span></div>
-    <input type="range" min="8" max="40" value="20" id="heightSlider" oninput="updatePreview()">
-  </div>
-  <button class="btn btn-primary" id="processBtn" onclick="processVideo()">🎯 去除字幕</button>
+  <button class="btn btn-primary" id="processBtn" onclick="processVideo()" disabled>🎯 去除字幕</button>
 </div>
 
-<!-- 进度区 -->
+<!-- 进度 -->
 <div class="card hidden text-center" id="progressCard">
   <div class="spinner"></div>
   <div class="progress-text" id="statusText">正在处理...</div>
@@ -99,7 +85,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
   <div class="progress-pct" id="progressPct">0%</div>
 </div>
 
-<!-- 结果区 -->
+<!-- 结果 -->
 <div class="card hidden" id="resultCard">
   <div class="result-section">
     <div class="ok">✅</div>
@@ -111,8 +97,73 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 </div>
 
 <script>
-let videoFile=null, resultBlob=null, subtitlePct=20;
-let mediaRecorder=null, recordedChunks=[], processingActive=false;
+let videoFile=null,resultBlob=null,selectedArea=null;
+let mediaRecorder=null,recordedChunks=[],processingActive=false;
+
+// ====== 框选逻辑 ======
+const previewVideo=document.getElementById('previewVideo');
+const selectCanvas=document.getElementById('selectCanvas');
+const selCtx=selectCanvas.getContext('2d');
+let dragging=false, dragStart=null;
+
+function syncCanvasSize(){
+  const r=previewVideo.getBoundingClientRect();
+  selectCanvas.width=r.width;selectCanvas.height=r.height;
+}
+previewVideo.addEventListener('loadedmetadata',syncCanvasSize);
+window.addEventListener('resize',syncCanvasSize);
+
+function getPos(e){
+  const r=selectCanvas.getBoundingClientRect();
+  return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};
+}
+
+function drawSel(sx,sy,ex,ey){
+  const w=selectCanvas.width,h=selectCanvas.height;
+  selCtx.clearRect(0,0,w,h);
+  const x=Math.min(sx,ex)*w,y=Math.min(sy,ey)*h;
+  const rw=Math.abs(ex-sx)*w,rh=Math.abs(ey-sy)*h;
+  selCtx.fillStyle='rgba(7,193,96,0.25)';
+  selCtx.fillRect(x,y,rw,rh);
+  selCtx.strokeStyle='#07C160';selCtx.lineWidth=2;
+  selCtx.setLineDash([6,3]);selCtx.strokeRect(x,y,rw,rh);selCtx.setLineDash([]);
+  // 尺寸标签
+  if(rw>20&&rh>10){
+    const label=`${Math.round(rw)}×${Math.round(rh)}`;
+    selCtx.fillStyle='rgba(0,0,0,0.8)';
+    const m=selCtx.measureText(label);
+    selCtx.font='12px sans-serif';
+    const lx=x+4,ly=y>30?y-8:y+rh+18;
+    selCtx.fillStyle='rgba(0,0,0,0.75)';
+    selCtx.fillRect(lx-2,ly-14,m.width+6,18);
+    selCtx.fillStyle='#fff';selCtx.fillText(label,lx+1,ly);
+  }
+}
+
+selectCanvas.addEventListener('pointerdown',e=>{
+  selectCanvas.setPointerCapture(e.pointerId);
+  dragging=true;dragStart=getPos(e);
+  selectedArea=null;
+  document.getElementById('processBtn').disabled=true;
+});
+selectCanvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const p=getPos(e);
+  drawSel(dragStart.x,dragStart.y,p.x,p.y);
+});
+selectCanvas.addEventListener('pointerup',e=>{
+  if(!dragging)return;dragging=false;
+  const p=getPos(e);
+  const sx=Math.max(0,Math.min(dragStart.x,p.x));
+  const sy=Math.max(0,Math.min(dragStart.y,p.y));
+  const ex=Math.min(1,Math.max(dragStart.x,p.x));
+  const ey=Math.min(1,Math.max(dragStart.y,p.y));
+  const rw=ex-sx,rh=ey-sy;
+  if(rw<0.02||rh<0.02){selCtx.clearRect(0,0,selectCanvas.width,selectCanvas.height);return;}
+  selectedArea={x:Math.round(sx*100),y:Math.round(sy*100),w:Math.round(rw*100),h:Math.round(rh*100)};
+  document.getElementById('processBtn').disabled=false;
+  document.getElementById('dragHint').textContent='✅ 已框选字幕区域，点击下方按钮开始处理';
+});
 
 // ====== 选择视频 ======
 function selectVideo(){
@@ -123,33 +174,26 @@ function selectVideo(){
     if(f.size>500*1024*1024){alert('文件不超过500MB');return;}
     videoFile=f;
     const url=URL.createObjectURL(f);
-    const vid=document.getElementById('previewVideo');
-    vid.src=url;
-    vid.onloadedmetadata=()=>{
+    previewVideo.src=url;
+    previewVideo.onloadedmetadata=()=>{
       document.getElementById('videoMeta').textContent=
-        `${vid.videoWidth}×${vid.videoHeight} · ${(f.size/1024/1024).toFixed(1)}MB · ${vid.duration.toFixed(0)}秒`;
+        `${previewVideo.videoWidth}×${previewVideo.videoHeight} · ${(f.size/1024/1024).toFixed(1)}MB · ${previewVideo.duration.toFixed(0)}秒`;
+      syncCanvasSize();
     };
     document.getElementById('uploadCard').classList.add('hidden');
     document.getElementById('previewCard').classList.remove('hidden');
-    updatePreview();
+    selectedArea=null;document.getElementById('processBtn').disabled=true;
+    document.getElementById('dragHint').textContent='👆 在视频上拖动框选字幕区域';
+    selCtx.clearRect(0,0,selectCanvas.width,selectCanvas.height);
   };
   inp.click();
 }
 
-// ====== 更新预览覆盖层 ======
-function updatePreview(){
-  subtitlePct=parseInt(document.getElementById('heightSlider').value);
-  document.getElementById('heightVal').textContent=subtitlePct+'%';
-  const bar=document.getElementById('overlayBar');
-  bar.style.height=subtitlePct+'%';
-  const label=document.getElementById('overlayLabel');
-  label.style.bottom=(subtitlePct/2)+'%';
-}
-
-// ====== 处理视频 ======
+// ====== 处理 ======
 async function processVideo(){
-  if(!videoFile)return;
+  if(!videoFile||!selectedArea)return;
   processingActive=true;
+  const area=selectedArea;
 
   document.getElementById('previewCard').classList.add('hidden');
   document.getElementById('progressCard').classList.remove('hidden');
@@ -159,41 +203,39 @@ async function processVideo(){
 
   try{
     const videoUrl=URL.createObjectURL(videoFile);
-    // 探测视频参数
     const probe=document.createElement('video');
     probe.preload='metadata';probe.src=videoUrl;
     await new Promise((r,j)=>{probe.onloadedmetadata=r;probe.onerror=j;setTimeout(j,10000);});
-    const vw=probe.videoWidth||1920,vh=probe.videoHeight||1080;
-    const dur=probe.duration||10;
+    const vw=probe.videoWidth||1920,vh=probe.videoHeight||1080,dur=probe.duration||10;
     URL.revokeObjectURL(videoUrl);
 
-    // 字幕区域（从底部算）
-    const cropH=Math.floor(vh*subtitlePct/100); // 要裁剪掉的底部高度
-    const keepH=vh-cropH; // 保留的高度
-    document.getElementById('statusText').textContent=
-      `视频 ${vw}×${vh} → 裁剪底部 ${cropH}px → 输出 ${vw}×${keepH}px`;
+    // 字幕像素坐标
+    const sx=Math.floor(vw*area.x/100);
+    const sy=Math.floor(vh*area.y/100);
+    const sw=Math.floor(vw*area.w/100);
+    const sh=Math.floor(vh*area.h/100);
+    document.getElementById('statusText').textContent=`字幕区 (${sx},${sy}) ${sw}×${sh}px`;
 
-    // 离屏 Canvas：裁剪后的尺寸
+    // 离屏 Canvas
     const canvas=document.createElement('canvas');
-    canvas.width=vw;canvas.height=keepH;
-    const ctx=canvas.getContext('2d');
+    canvas.width=vw;canvas.height=vh;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
 
     const stream=canvas.captureStream(30);
     const mt=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm;codecs=vp8';
-    mediaRecorder=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:5000000});
+    mediaRecorder=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:8000000});
     recordedChunks=[];
     mediaRecorder.ondataavailable=e=>{if(e.data.size>0)recordedChunks.push(e.data);};
     mediaRecorder.onstop=()=>{
       resultBlob=new Blob(recordedChunks,{type:'video/webm'});
       processingActive=false;
       document.getElementById('progressCard').classList.add('hidden');
-      const url=URL.createObjectURL(resultBlob);
-      document.getElementById('resultVideo').src=url;
+      document.getElementById('resultVideo').src=URL.createObjectURL(resultBlob);
       document.getElementById('resultCard').classList.remove('hidden');
       URL.revokeObjectURL(video.src);
     };
 
-    // 播放+逐帧绘制
+    // 处理用视频
     const video=document.createElement('video');
     video.src=URL.createObjectURL(videoFile);
     video.preload='auto';video.muted=true;video.playsInline=true;
@@ -203,15 +245,56 @@ async function processVideo(){
       if(!processingActive||(video.paused&&video.currentTime>0.1)||video.ended){
         mediaRecorder.stop();return;
       }
-      // 只绘制保留区域（裁剪掉底部字幕）
-      const srcY=cropH>0?0:0; // 从顶部开始
-      const srcH=keepH; // 保留高度
-      ctx.drawImage(video,0,srcY,vw,srcH,0,0,vw,keepH);
-      // 进度
+      // 绘制整帧
+      ctx.drawImage(video,0,0,vw,vh);
+
+      // 智能填充字幕区
+      if(sw>0&&sh>0&&sx>=0&&sy>=0&&sx+sw<=vw&&sy+sh<=vh){
+        // 取字幕区域上方一行像素，向下渐变填充
+        const sampleY=Math.max(0,sy-1);
+        const imgData=ctx.getImageData(sx,sampleY,sw,1);
+        const topRow=imgData.data;
+
+        // 取下方一行像素
+        const belowY=Math.min(vh-1,sy+sh);
+        const belowData=ctx.getImageData(sx,belowY,sw,1);
+        const botRow=belowData.data;
+
+        // 逐行填充：从上边缘色渐变到下边缘色
+        const fill=ctx.getImageData(sx,sy,sw,sh);
+        const fd=fill.data;
+        for(let y=0;y<sh;y++){
+          const t=y/sh; // 0=top, 1=bottom
+          for(let x=0;x<sw;x++){
+            const i=(y*sw+x)*4;
+            const ti=x*4,bi=x*4;
+            // 主要取上边缘色，微调向下边缘渐变
+            fd[i]=Math.round(topRow[ti]*(1-t*0.3)+botRow[bi]*t*0.3);
+            fd[i+1]=Math.round(topRow[ti+1]*(1-t*0.3)+botRow[bi+1]*t*0.3);
+            fd[i+2]=Math.round(topRow[ti+2]*(1-t*0.3)+botRow[bi+2]*t*0.3);
+            fd[i+3]=255;
+          }
+        }
+        ctx.putImageData(fill,sx,sy);
+
+        // 顶部边缘模糊1px做无缝过渡
+        if(sy>0){
+          const edgeData=ctx.getImageData(sx,sy-1,sw,2);
+          const ed=edgeData.data;
+          for(let x=0;x<sw;x++){
+            const i0=x*4,i1=(sw+x)*4;
+            ed[i1]=Math.round(ed[i0]*0.5+ed[i1]*0.5);
+            ed[i1+1]=Math.round(ed[i0+1]*0.5+ed[i1+1]*0.5);
+            ed[i1+2]=Math.round(ed[i0+2]*0.5+ed[i1+2]*0.5);
+          }
+          ctx.putImageData(edgeData,sx,sy-1);
+        }
+      }
+
       const pct=Math.min(95,Math.floor((video.currentTime/dur)*100));
       document.getElementById('progressFill').style.width=pct+'%';
       document.getElementById('progressPct').textContent=pct+'%';
-      document.getElementById('statusText').textContent=pct<50?'裁剪字幕中...':'输出视频中...';
+      document.getElementById('statusText').textContent=pct<60?'智能填充字幕区...':'输出视频中...';
       requestAnimationFrame(drawFrame);
     };
 
@@ -227,24 +310,22 @@ async function processVideo(){
   }
 }
 
-// ====== 下载 ======
 function downloadVideo(){
   if(!resultBlob)return;
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(resultBlob);
-  a.download='no-subtitle-'+Date.now()+'.webm';
+  a.href=URL.createObjectURL(resultBlob);a.download='no-sub-'+Date.now()+'.webm';
   document.body.appendChild(a);a.click();document.body.removeChild(a);
 }
 
-// ====== 重置 ======
 function resetAll(){
   processingActive=false;
   if(mediaRecorder&&mediaRecorder.state==='recording')mediaRecorder.stop();
-  videoFile=null;resultBlob=null;recordedChunks=[];
+  videoFile=null;resultBlob=null;recordedChunks=[];selectedArea=null;
   document.getElementById('resultCard').classList.add('hidden');
   document.getElementById('progressCard').classList.add('hidden');
   document.getElementById('previewCard').classList.add('hidden');
   document.getElementById('uploadCard').classList.remove('hidden');
+  document.getElementById('processBtn').disabled=true;
   document.getElementById('progressFill').style.width='0%';
   document.getElementById('progressPct').textContent='0%';
 }
